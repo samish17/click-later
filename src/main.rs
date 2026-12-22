@@ -372,6 +372,9 @@ impl App {
                         });
                     });
                 });
+                if t.enabled {
+                    unblock_help(ui, &t.target);
+                }
             });
             ui.add_space(8.0);
         }
@@ -408,6 +411,7 @@ impl App {
                         .margin(Margin::symmetric(8, 6)).hint_text(RichText::new("File, program or web link").color(HINT)));
                 });
             });
+            unblock_help(ui, &clean_target(&f.target));
             ui.add_space(14.0);
 
             ui.label(RichText::new("Which day?").strong());
@@ -638,6 +642,34 @@ fn style(ctx: &egui::Context) {
         }
     }
     ctx.set_fonts(fonts);
+}
+
+/// If Windows would stop and ask before opening this file, say so now, while someone is here to fix it.
+fn unblock_help(ui: &mut egui::Ui, target: &str) {
+    // Look at the file at most every 2 seconds, not on every redraw.
+    let key = egui::Id::new(("will ask", target));
+    let time = ui.input(|i| i.time);
+    let asks = match ui.data(|d| d.get_temp::<(f64, bool)>(key)) {
+        Some((seen, asks)) if time - seen < 2.0 => asks,
+        _ => {
+            let asks = launch::windows_will_ask(target);
+            ui.data_mut(|d| d.insert_temp(key, (time, asks)));
+            asks
+        }
+    };
+    if !asks {
+        return;
+    }
+    ui.ctx().request_repaint_after(std::time::Duration::from_secs(2)); // notice when it is fixed
+    ui.add_space(4.0);
+    egui::Frame::new().fill(Color32::from_rgb(255, 246, 224)).corner_radius(7).inner_margin(10).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.label(RichText::new("Windows will ask before opening this file").strong());
+        ui.label("It would wait for you to press Run. If you trust this file, open its Properties, tick Unblock and press OK.");
+        if ui.button("Open Properties").clicked() {
+            launch::show_properties(target);
+        }
+    });
 }
 
 fn card() -> egui::Frame {

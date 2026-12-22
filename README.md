@@ -64,6 +64,17 @@ In the list you can:
 - **Start when I turn on the computer** starts the app, minimized, when you sign in. Put the app where you want to keep it before you turn this on.
 - **Don't let the computer go to sleep** stops automatic sleep while the app is open. Use it for night times such as 4 AM.
 
+## If Windows asks "Are you sure you want to run this software?"
+
+Windows asks this before opening programs and scripts (such as `.bat` files) that came from the internet, and the file waits until someone presses **Run**. Click Later does not press it for you, because that check protects your computer. Instead, it shows a notice when you schedule such a file, so you can approve it ahead of time:
+
+1. Press **Open Properties** in the notice.
+2. Tick **Unblock** at the bottom of the General tab, then press **OK**.
+
+Only do this for files you trust. Windows will not ask again for that file.
+
+If your files come in a ZIP, unblock the ZIP the same way *before* you extract it. The files inside will then open without the question.
+
 ## Good to know
 
 - The computer must be on and awake, and the app must be open.

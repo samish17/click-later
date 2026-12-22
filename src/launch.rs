@@ -6,6 +6,43 @@ pub fn is_link(target: &str) -> bool {
     target.starts_with("http://") || target.starts_with("https://")
 }
 
+/// True if Windows will stop with a "Run or Cancel?" question before opening this file.
+/// Windows does that for programs and scripts that carry its "came from the internet" mark.
+/// We only read the mark. Removing it is the person's choice, made in the file's Properties.
+pub fn windows_will_ask(target: &str) -> bool {
+    const ASKS: [&str; 11] = ["bat", "cmd", "com", "exe", "hta", "js", "msi", "pif", "scr", "vbs", "wsf"];
+    let ext = Path::new(target).extension().map(|e| e.to_string_lossy().to_lowercase());
+    cfg!(windows)
+        && !is_link(target)
+        && ext.is_some_and(|e| ASKS.contains(&e.as_str()))
+        && std::fs::read(format!("{target}:Zone.Identifier"))
+            .is_ok_and(|mark| is_internet_mark(&String::from_utf8_lossy(&mark)))
+}
+
+/// Zone 3 is the internet and 4 is restricted sites.
+fn is_internet_mark(mark: &str) -> bool {
+    mark.lines().filter_map(|l| l.trim().strip_prefix("ZoneId=")).any(|z| matches!(z.trim(), "3" | "4"))
+}
+
+/// Show the file's own Properties window, where Windows has the Unblock box.
+#[cfg(windows)]
+pub fn show_properties(target: &str) {
+    use windows_sys::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (verb, file) = (wide("properties"), wide(target));
+    unsafe {
+        let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+        info.fMask = SEE_MASK_INVOKEIDLIST;
+        info.lpVerb = verb.as_ptr();
+        info.lpFile = file.as_ptr();
+        info.nShow = windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        ShellExecuteExW(&mut info);
+    }
+}
+#[cfg(not(windows))]
+pub fn show_properties(_target: &str) {}
+
 pub fn open(target: &str) -> Result<(), String> {
     if !is_link(target) && !Path::new(target).exists() {
         return Err("the file was not found".into());
@@ -95,4 +132,16 @@ fn run_opener(mut cmd: std::process::Command) -> Result<(), String> {
     }
     std::thread::spawn(move || child.wait());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_download_mark() {
+        assert!(is_internet_mark("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://example.com/a.zip\r\n"));
+        assert!(!is_internet_mark("[ZoneTransfer]\r\nZoneId=0\r\n"));
+        assert!(!is_internet_mark(""));
+    }
 }
