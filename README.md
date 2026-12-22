@@ -91,3 +91,7 @@ The app is created in `target/release`.
 | `src/main.rs` | The window and the background clock |
 | `src/schedule.rs` | The scheduling rules and their tests |
 | `src/launch.rs` | Opening files on each system |
+
+## License
+
+[MIT](LICENSE). You are free to use, change and share this app, as long as you keep the license notice.

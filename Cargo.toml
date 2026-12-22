@@ -3,6 +3,7 @@ name = "click-later"
 version = "1.0.0"
 edition = "2021"
 rust-version = "1.89"
+license = "MIT"
 description = "A simple desktop scheduler that opens files and programs at the times you choose"
 
 [dependencies]
