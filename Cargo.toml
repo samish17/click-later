@@ -1,0 +1,28 @@
+[package]
+name = "click-later"
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.89"
+description = "A simple desktop scheduler that opens files and programs at the times you choose"
+
+[dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+dirs = "6"
+eframe = { version = "0.33", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+keepawake = "0.6"
+auto-launch = "0.6"
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.60", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Foundation"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
